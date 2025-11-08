@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "usuarios")
+@Table(name = "estudiante")
 public class Usuario {
 
     @Id
@@ -19,4 +19,8 @@ public class Usuario {
     private String nombre;
     private String apellido;
     private String email;
+
+
+    @Enumerated(EnumType.STRING)
+    private EstadoCivil estadoCivil;
 }
