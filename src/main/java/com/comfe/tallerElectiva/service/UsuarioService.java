@@ -1,57 +1,62 @@
 package com.comfe.tallerElectiva.service;
 
-import com.comfe.tallerElectiva.model.Usuario;
 import com.comfe.tallerElectiva.dtos.UsuarioDTO;
+import com.comfe.tallerElectiva.model.Usuario;
 import com.comfe.tallerElectiva.repository.UsuarioRepository;
-import com.comfe.tallerElectiva.utils.Normalize;
+import com.comfe.tallerElectiva.utils.EmailValidator;
 import com.comfe.tallerElectiva.utils.UsuarioMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class UsuarioService {
 
-    private final UsuarioRepository usuarioRepository;
-    private final UsuarioMapper usuarioMapper;
+    @Autowired
+    private UsuarioRepository usuarioRepository;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, UsuarioMapper usuarioMapper) {
-        this.usuarioRepository = usuarioRepository;
-        this.usuarioMapper = usuarioMapper;
-    }
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
-    // Obtener todos los usuarios
-    public List<Usuario> obtenerTodos() {
+    @Autowired
+    private UsuarioMapper usuarioMapper;
+
+    public List<Usuario> findAll() {
         return usuarioRepository.findAll();
     }
 
-    // Obtener usuario por ID
-    public Optional<Usuario> obtenerPorId(Long id) {
+    public List<UsuarioDTO> findAllDTO() {
+        return usuarioRepository.findAll().stream()
+                .map(usuarioMapper::convertirAUsuarioDTO)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    public Optional<Usuario> findById(Long id) {
         return usuarioRepository.findById(id);
     }
 
-    // Crear nuevo usuario
-    public Usuario crearUsuario(Usuario usuario) {
+    public Optional<Usuario> findByCorreo(String correo) {
+        return usuarioRepository.findByCorreoElectronico(correo);
+    }
+
+    public Usuario save(Usuario usuario) {
+        // Validar email antes de guardar
+        if (!EmailValidator.esEmailValido(usuario.getCorreoElectronico())) {
+            throw new RuntimeException("Email no válido");
+        }
+
+        // Encriptar contraseña
+        usuario.setContrasena(passwordEncoder.encode(usuario.getContrasena()));
         return usuarioRepository.save(usuario);
     }
 
-    // Buscar por nombre y apellido normalizados
-    public UsuarioDTO buscarPorParams(String nombre, String apellido) {
-        String nombreNorm = Normalize.normalizar(nombre);
-        String apellidoNorm = Normalize.normalizar(apellido);
-
-        Optional<Usuario> usuarioOpt = usuarioRepository.findAll().stream()
-                .filter(u -> Normalize.normalizar(u.getNombre()).equals(nombreNorm) &&
-                        Normalize.normalizar(u.getApellido()).equals(apellidoNorm))
-                .findFirst();
-
-        return usuarioOpt.map(usuarioMapper::convertirAUsuarioDTO).orElse(null);
+    public void deleteById(Long id) {
+        usuarioRepository.deleteById(id);
     }
 
-    // Construir DTO con nombre completo
-    public UsuarioDTO obtenerNombreCompleto(String nombre, String apellido) {
-        return new UsuarioDTO(nombre + " " + apellido);
+    public boolean existsByCorreo(String correo) {
+        return usuarioRepository.existsByCorreoElectronico(correo);
     }
 }
-

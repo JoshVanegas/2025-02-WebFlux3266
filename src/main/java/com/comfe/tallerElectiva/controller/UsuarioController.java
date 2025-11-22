@@ -1,55 +1,54 @@
 package com.comfe.tallerElectiva.controller;
 
-import com.comfe.tallerElectiva.model.Usuario;
 import com.comfe.tallerElectiva.dtos.UsuarioDTO;
+import com.comfe.tallerElectiva.model.Usuario;
 import com.comfe.tallerElectiva.service.UsuarioService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/usuario")
+@RequestMapping("/api/usuarios")
+@CrossOrigin(origins = "*")
 public class UsuarioController {
 
-    private final UsuarioService usuarioService;
+    @Autowired
+    private UsuarioService usuarioService;
 
-    public UsuarioController(UsuarioService usuarioService) {
-        this.usuarioService = usuarioService;
+    private UsuarioDTO convertToDTO(Usuario usuario) {
+        return new UsuarioDTO(
+                usuario.getIdUsuario(),
+                usuario.getNombre(),
+                usuario.getCorreoElectronico(),
+                usuario.getDireccion(),
+                usuario.getMetodoDePago()
+        );
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/registro")
+    public ResponseEntity<UsuarioDTO> registrarUsuario(@RequestBody Usuario usuario) {
+        if (usuarioService.existsByCorreo(usuario.getCorreoElectronico())) {
+            return ResponseEntity.badRequest().build();
+        }
+        Usuario usuarioGuardado = usuarioService.save(usuario);
+        return ResponseEntity.ok(convertToDTO(usuarioGuardado));
+    }
+
     @GetMapping
-    public ResponseEntity<List<Usuario>> obtenerTodos() {
-        List<Usuario> usuarios = usuarioService.obtenerTodos();
-        return ResponseEntity.ok(usuarios);
+    public List<UsuarioDTO> getAllUsuarios() {
+        return usuarioService.findAll().stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping
-    public ResponseEntity<Usuario> crearUsuario(@RequestBody Usuario usuario) {
-        Usuario creado = usuarioService.crearUsuario(usuario);
-        return ResponseEntity.ok(creado);
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
-    public ResponseEntity<Usuario> obtenerPorId(@PathVariable Long id) {
-        return usuarioService.obtenerPorId(id)
+    public ResponseEntity<UsuarioDTO> getUsuarioById(@PathVariable Long id) {
+        return usuarioService.findById(id)
+                .map(this::convertToDTO)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/buscar")
-    public ResponseEntity<UsuarioDTO> buscarPorParams(@RequestParam String nombre,
-                                                      @RequestParam String apellido) {
-        UsuarioDTO resultado = usuarioService.buscarPorParams(nombre.toLowerCase(), apellido.toLowerCase());
-        if (resultado != null) {
-            return ResponseEntity.ok(resultado);
-        } else {
-            return ResponseEntity.notFound().build();
-        }
     }
 }

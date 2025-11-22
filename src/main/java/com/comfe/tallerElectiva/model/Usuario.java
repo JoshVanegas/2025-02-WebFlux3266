@@ -4,27 +4,39 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "estudiante")
+@Table(name = "usuarios")
 public class Usuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Long idUsuario;
 
+    @Column(nullable = false)
     private String nombre;
-    private String apellido;
 
-    @Column(name = "correo")
-    private String email;
+    @Column(unique = true, nullable = false)
+    private String correoElectronico;
 
+    @Column(nullable = false)
+    private String contrasena;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "estado_civil")
-    private EstadoCivil estadoCivil;
+    private String direccion;
+    private String metodoDePago;
 
+    // RELACIONES
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<CarritoDeCompras> carritos = new ArrayList<>();
+
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Comentario> comentarios = new ArrayList<>();
+
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<OrdenDeCompra> ordenes = new ArrayList<>();
 }

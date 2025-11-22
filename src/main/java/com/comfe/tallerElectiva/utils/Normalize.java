@@ -2,7 +2,7 @@ package com.comfe.tallerElectiva.utils;
 
 import java.text.Normalizer;
 
-public class Normalize{
+public class Normalize {
 
     public static String normalizar(String texto) {
         if (texto == null) return null;
@@ -11,4 +11,3 @@ public class Normalize{
         return sinTildes.toLowerCase();
     }
 }
-
