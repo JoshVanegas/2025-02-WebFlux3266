@@ -18,9 +18,13 @@ public class Usuario {
 
     private String nombre;
     private String apellido;
+
+    @Column(name = "correo")
     private String email;
 
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "estado_civil")
     private EstadoCivil estadoCivil;
+
 }
